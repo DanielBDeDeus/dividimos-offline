@@ -185,3 +185,6 @@ body {
 .workspace .workspace-nav a:focus-visible { outline-color:var(--nav-mark); }
 
 .payday-heading{font-size:1rem;margin:1.25rem 0 .5rem}.payday-card{padding:12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}.payday-detail{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink)}.payday-detail span:first-child{font-weight:700;color:var(--accent)}.payday-card .finance-button{justify-self:start}.payday-card p{margin:0}
+
+/* Status colors remain legible independently of the selected profile theme. */
+.workspace .finance-pill.bill-late{background:#ffe0e3;color:#8a152b;border:1px solid #db8290}.workspace .finance-pill.bill-paid{background:#d9f4e4;color:#145c38;border:1px solid #8ac7a4}.workspace .finance-pill.bill-pending{background:#fff0c9;color:#754600;border:1px solid #d7b96a}.workspace .finance-list>li.bill-overdue{border-left:3px solid var(--danger);padding-left:10px}.workspace .bill-overdue .finance-amount{color:var(--danger)}
