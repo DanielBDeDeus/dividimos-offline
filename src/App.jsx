@@ -25,13 +25,7 @@ import {
 
 // ╠══════════════════════════════════════════════╣
 
-const THEMES = {
-  cassette_neon: { label: "Cassette Neon", accent: "#08675c" },
-  vista_glass: { label: "Vista Glass", accent: "#275d80" },
-  msn_bubblegum: { label: "MSN Bubblegum", accent: "#675195" },
-  midnight_terminal: { label: "Midnight Terminal", accent: "#17485f" },
-  household_warm: { label: "Household Warm", accent: "#8a4e27" },
-};
+import { THEMES, resolveTheme, changeProfileTheme } from "./utils/themes";
 const RESET_MESSAGES = ["Redefinir lançamentos", "Confirmar exclusão", "Excluir lançamentos agora"];
 
 function lerTextoStorage(chave) {
@@ -138,7 +132,6 @@ function Dashboard({
   setContas,
   transacoes,
   setTransacoes,
-  temaAtivo,
   perfilAtivo,
   setPerfilAtivo
 }) {
@@ -205,16 +198,7 @@ const [resetEtapa, setResetEtapa] = useState(
   const [quemPagouConta, setQuemPagouConta] = useState("");
 
   function alterarTemaDaPessoa(idPessoa, novoTema) {
-    setPessoas((pessoasAnteriores) =>
-      pessoasAnteriores.map((pessoa) =>
-        pessoa.id === idPessoa
-          ? {
-              ...pessoa,
-              tema: novoTema,
-            }
-          : pessoa
-      )
-    );
+    setPessoas(prev => changeProfileTheme(prev, idPessoa, novoTema));
   }
 
 // ╠══════════════════════════════════════════════╣
@@ -785,11 +769,11 @@ function removerPessoa(pessoa) {
         {pessoas.map(pessoa => <option key={pessoa.id} value={String(pessoa.id)}>{pessoa.nome}</option>)}
       </select>
     </label>
-    {pathname !== "/cartoes" && <label>Mês de referência
+    {(visao || ["/gastos", "/contas"].includes(pathname)) && <label>Mês de referência
       <input type="month" value={`${anoSelecionado}-${mesSelecionado}`} onChange={event => selecionarMes(event.target.value)} />
     </label>}
-    {visao && !ehHousehold && <label>Tema do perfil
-      <select value={pessoaAtiva?.tema || "cassette_neon"} onChange={event => alterarTemaAtivo(event.target.value)}>
+    {!ehHousehold && <label>Tema do perfil
+      <select value={resolveTheme(pessoas, perfilAtivo)} onChange={event => alterarTemaAtivo(event.target.value)}>
         {Object.entries(THEMES).map(([id, tema]) => <option key={id} value={id}>{tema.label}</option>)}
       </select>
     </label>}
@@ -853,7 +837,7 @@ function removerPessoa(pessoa) {
       </form>}
   </section>;
 
-  return <div className="finance-page" style={{ "--profile-accent": temaAtivo.accent, "--accent": temaAtivo.accent }}>
+  return <div className="finance-page">
     <header className="page-header">
       <div>
         <h1 id="workspace-title" tabIndex={-1}>{titulo}</h1>
@@ -862,7 +846,7 @@ function removerPessoa(pessoa) {
       {visao && pessoas.length > 0 && <Link to="/gastos" className="finance-button primary"><Plus size={17} aria-hidden /> Novo gasto</Link>}
       {pathname === "/cartoes" && !registrarFatura && <button className="finance-button primary" onClick={() => abrirPagamento()}>Pagar fatura</button>}
     </header>
-    {(visao || ["/gastos", "/cartoes", "/contas"].includes(pathname)) && perfilEMes}
+    {perfilEMes}
     <p role="status" className="finance-status">{mensagem}</p>
 
     {visao && <>
@@ -904,11 +888,11 @@ function removerPessoa(pessoa) {
             <div aria-hidden="true" className="chart-frame">
               <ResponsiveContainer width="100%" height={224}>
                 <BarChart data={dataGrafico} margin={{ left: 10, right: 12, top: 7, bottom: 10 }} accessibilityLayer={false}>
-                  <CartesianGrid vertical={false} stroke="#d6e0e7" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#405767" }} />
-                  <YAxis width={45} tick={{ fontSize: 11, fill: "#405767" }} />
-                  <Tooltip formatter={value => formatarMoeda(value)} />
-                  <Bar dataKey="value" name="Valor" fill="#168274" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <CartesianGrid vertical={false} stroke="var(--line)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--muted)" }} />
+                  <YAxis width={45} tick={{ fontSize: 11, fill: "var(--muted)" }} />
+                  <Tooltip contentStyle={{background: "var(--panel)", color: "var(--ink)", borderColor: "var(--line)"}} formatter={value => formatarMoeda(value)} />
+                  <Bar dataKey="value" name="Valor" fill="var(--accent)" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -940,7 +924,7 @@ function removerPessoa(pessoa) {
       onExpense={pessoa => {
         if (!nomeGasto && !valorGasto && !gastoEmEdicaoId && !registrarFatura) setPessoaSelecionada(String(pessoa.id));
         navigate("/gastos");
-      }} onAdjust={alterarSaldoPessoa} onRemove={removerPessoa} onTheme={alterarTemaDaPessoa} temas={THEMES} />}
+      }} onAdjust={alterarSaldoPessoa} onRemove={removerPessoa} onTheme={(id, theme) => { alterarTemaDaPessoa(id, theme); setPerfilAtivo(String(id)); }} onActivate={id => setPerfilAtivo(String(id))} activeProfile={perfilAtivo} temas={THEMES} />}
 
     {pathname === "/gastos" && <div className="workspace-columns">
       {!registrarFatura ? formularioGasto : <section className="finance-panel">
@@ -1105,25 +1089,24 @@ const [perfilAtivo, setPerfilAtivo] = useState(() => {
 
 // ╠══════════════════════════════════════════════╣
 
-const pessoaAtiva = pessoas.find(pessoa => String(pessoa.id) === perfilAtivo);
-const temaAtivo = Object.hasOwn(THEMES, pessoaAtiva?.tema) ? THEMES[pessoaAtiva.tema] : THEMES.cassette_neon;
-
+const themeId = resolveTheme(pessoas, perfilAtivo);
+ 
   return <BrowserRouter>
-    <Workspace>
+    <Workspace themeId={themeId}>
       <Dashboard pessoas={pessoas} setPessoas={setPessoas} contas={contas} setContas={setContas}
-        transacoes={transacoes} setTransacoes={setTransacoes} temaAtivo={temaAtivo}
+        transacoes={transacoes} setTransacoes={setTransacoes}
         perfilAtivo={perfilAtivo} setPerfilAtivo={setPerfilAtivo} />
     </Workspace>
   </BrowserRouter>;
 }
 
-function Workspace({ children }) {
+function Workspace({ children, themeId }) {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
     document.getElementById("workspace-title")?.focus({ preventScroll: true });
   }, [pathname]);
-  return <div className="workspace">
+  return <div className="workspace" data-theme={themeId}>
     <a className="skip-link" href="#workspace-main">Pular para o conteúdo</a>
     <aside className="workspace-nav">
       <div className="workspace-brand"><span className="brand-icon"><Wallet size={22} aria-hidden /></span>DividimOS</div>
