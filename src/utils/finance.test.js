@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  paraNumero,
+  paraNumero, somarBRL, arredondarBRL,
   classificarGastoCredito,
   calcularSaldoDisponivel,
   obterAnoMes,
@@ -53,4 +53,16 @@ describe("separação de gastos debitados e faturas de crédito", () => {
     expect(gastoEntraNaFaturaDoCiclo(credito, cartoes, "11", "2026")).toBe(true);
     expect(gastoEntraNaFaturaDoCiclo({ ...credito, data: "2026-10-01T12:00:00" }, cartoes, "11", "2026")).toBe(false);
   });
+});
+
+it("preserva negativos e rejeita valores inválidos",()=>{
+ expect(paraNumero("-1.234,56")).toBe(-1234.56);
+ expect(paraNumero("x50")).toBe(0);
+ expect(paraNumero(Infinity)).toBe(0);
+});
+it("soma e subtrai centavos sem resíduos binários",()=>{
+ expect(somarBRL([0.1,0.2,-0.1])).toBe(0.2);
+ expect(somarBRL([1000.01,-15.11,-34.9])).toBe(950);
+ expect(calcularSaldoDisponivel(100,99.99,0)).toBe(0.01);
+ expect(arredondarBRL(-1.005)).toBe(-1.01);
 });

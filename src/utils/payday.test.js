@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {paydayDate,validPayday,legacyAvailableBalance,paydayLabel} from "./payday";
+import {paydayDate,validPayday,legacyAvailableBalance,paydayLabel,paydayInfo} from "./payday";
 it("supports distinct recurring days and missing schedule",()=>{
  expect(paydayDate({diaPagamento:21},"2026-12-02")).toBe("2026-12-21");
  expect(paydayDate({diaPagamento:5},"2026-12-02")).toBe("2026-12-05");
@@ -21,4 +21,13 @@ it("scheduled pay never changes independent cash balance",()=>{
  expect(legacyAvailableBalance(p,"2026-12-02")).toBe(950);
  expect(legacyAvailableBalance(p,"2026-12-22")).toBe(950);
  expect(paydayLabel(p,"2026-12-22")).toContain("confirme");
+});
+
+it("counts calendar days and rolls into the next month without crediting salary",()=>{
+ const p={salario:4200,diaPagamento:21,saldo:1800,saldoInicialIndependente:true};
+ expect(paydayInfo(p,"2026-12-02")).toEqual({amount:4200,date:"2026-12-21",days:19,elapsed:null});
+ expect(paydayInfo(p,"2026-12-21").days).toBe(0);
+ expect(paydayInfo(p,"2026-12-22")).toEqual({amount:4200,date:"2027-01-21",days:30,elapsed:"2026-12-21"});
+ expect(legacyAvailableBalance(p,"2027-01-21")).toBe(1800);
+ expect(paydayInfo({salario:100},"2026-12-02").date).toBeNull();
 });

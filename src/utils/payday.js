@@ -22,3 +22,14 @@ export function paydayLabel(person,today=hojeISO()) {
   const formatted=date.split("-").reverse().join("/");
   return date>today ? "Recebimento previsto: "+formatted : "Data prevista: "+formatted+" (confirme o recebimento)";
 }
+
+export function paydayInfo(person, today = hojeISO()) {
+  const amount = paraNumero(person.salario);
+  const current = paydayDate(person, today);
+  const elapsed = current && current < today ? current : null;
+  const [year,month] = today.slice(0,7).split("-").map(Number);
+  const nextMonth = new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
+  const date = current && current >= today ? current : validPayday(person.diaPagamento) ? paydayDate({...person,pagamentoIrregular:false},nextMonth) : null;
+  const days = date ? Math.round((Date.parse(date)-Date.parse(today))/86400000) : null;
+  return { amount, date, days, elapsed };
+}

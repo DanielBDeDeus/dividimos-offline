@@ -71,3 +71,15 @@ describe('lançamentos em reais', () => {
     expect(resultado.transacoes.map(t => t.id)).toEqual([201]);
   });
 });
+
+it("mantém centavos e saldo negativo ao adicionar, gastar e reverter",()=>{
+ let state={...iniciar(),pessoas:[{id:1,saldo:"-10,25"}]};
+ const entrada=gasto({id:"in",tipo:"entrada",valor:10.55});
+ const compra=gasto({id:"out",valor:0.1});
+ state=atualizarLancamento(state,null,entrada);
+ expect(state.pessoas[0].saldo).toBe(0.3);
+ state=atualizarLancamento(state,null,compra);
+ expect(state.pessoas[0].saldo).toBe(0.2);
+ state=atualizarLancamento(state,compra,null);
+ expect(state.pessoas[0].saldo).toBe(0.3);
+});

@@ -183,3 +183,5 @@ body {
 .workspace .finance-button.danger { color:var(--danger); border-color:var(--danger); }
 .workspace :is(a,button,input,select,summary,[tabindex="-1"]):focus-visible { outline-color:var(--focus); }
 .workspace .workspace-nav a:focus-visible { outline-color:var(--nav-mark); }
+
+.payday-heading{font-size:1rem;margin:1.25rem 0 .5rem}.payday-card{padding:12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}.payday-detail{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--ink)}.payday-detail span:first-child{font-weight:700;color:var(--accent)}.payday-card .finance-button{justify-self:start}.payday-card p{margin:0}
