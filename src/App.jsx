@@ -79,25 +79,13 @@ function formatarDataISOParaBR(dataISO) {
 }
 
 function parseDataBR(dataStr) {
-  if (!dataStr) return null;
-
-  const partes = dataStr.split("/");
-
-  if (partes.length === 2) {
-    // dd/mm → assume current year
-    const [dia, mes] = partes;
-    const ano = new Date().getFullYear();
-    return new Date(`${ano}-${mes}-${dia}`);
-  }
-
-  if (partes.length === 3) {
-    const [dia, mes, ano] = partes;
-    return new Date(`${ano}-${mes}-${dia}`);
-  }
-
-  return null;
+  if (typeof dataStr !== "string") return null;
+  const parts = dataStr.split("/");
+  if (parts.length !== 2 && parts.length !== 3) return null;
+  const [day,month,year = new Date().getFullYear()] = parts.map(Number);
+  const date = new Date(year,month-1,day);
+  return date.getFullYear()===year && date.getMonth()===month-1 && date.getDate()===day ? date : null;
 }
-
 // === DATE PARSER FIX END ===
 
 function isContaAtrasada(conta) {
@@ -107,6 +95,7 @@ function isContaAtrasada(conta) {
   const vencimento = parseDataBR(conta.dataVencimento);
 
   hoje.setHours(0, 0, 0, 0);
+  if (!vencimento) return false;
   vencimento.setHours(0, 0, 0, 0);
 
   return vencimento < hoje;
@@ -633,7 +622,10 @@ const contasFiltradas = useMemo(() => {
     const mes = String(data.getMonth() + 1).padStart(2, "0");
     const ano = String(data.getFullYear());
 
-    return mes === mesSelecionado && ano === anoSelecionado;
+    const selected = anoSelecionado + "-" + mesSelecionado;
+    const current = hojeISO().slice(0,7);
+    const dueMonth = ano + "-" + mes;
+    return dueMonth === selected || (selected === current && dueMonth < current && isContaAtrasada(conta));
   });
 
   return filtradas;
@@ -847,7 +839,7 @@ function removerPessoa(pessoa) {
           ["Saídas no débito", gastoDebitoFiltrado, "Compras e ajustes de saída no mês"],
           ["Compras no crédito", faturaAtualFiltrada, "Compras no ciclo selecionado"],
           ["Faturas em aberto", faturasAbertas, "Total atual após pagamentos"],
-          ["Contas a pagar", totalContasPendentes, "Vencimentos pendentes do mês"],
+          ["Contas a pagar", totalContasPendentes, "Pendências do mês e atrasos anteriores"],
         ].map(([label, valor, ajuda]) => <dl className="finance-kpi" key={label}>
           <dt>{label}</dt><dd>{formatarMoeda(valor)}</dd><small>{ajuda}</small>
         </dl>)}
@@ -856,7 +848,7 @@ function removerPessoa(pessoa) {
         <section className="finance-panel">
           <h2>Saldo e compromissos</h2>
           <ul className="finance-list">
-            <li className="finance-item"><span>Saldo após faturas e contas do mês</span><strong>{formatarMoeda(somarBRL([saldoAtual,-faturasAbertas,-totalContasPendentes]))}</strong></li>
+            <li className="finance-item"><span>Saldo após faturas e contas pendentes</span><strong>{formatarMoeda(somarBRL([saldoAtual,-faturasAbertas,-totalContasPendentes]))}</strong></li>
             <li className="finance-item"><span>Renda mensal cadastrada</span><strong>{formatarMoeda(salarioTotalFiltrado)}</strong></li>
            </ul>
            <h3 className="payday-heading">Próximos recebimentos</h3>
@@ -1028,13 +1020,13 @@ function removerPessoa(pessoa) {
           </form>}
       </section>
       <section className="finance-panel">
-        <h2>Vencimentos do mês</h2>
+        <h2>Vencimentos e atrasos</h2>
         {!contasOrdenadas.length && <p>Nenhuma conta no período e perfil selecionados.</p>}
         <ul className="finance-list">
-          {contasOrdenadas.map(conta => <li key={conta.id}>
+          {contasOrdenadas.map(conta => <li key={conta.id} className={isContaAtrasada(conta) ? "bill-overdue" : ""}>
             <div className="finance-item">
               <div><strong>{conta.nome}</strong><p>{conta.quemPagouNome} · Vence em {conta.dataVencimento}</p>
-                <span className="finance-pill">{conta.pago ? "Paga" : isContaAtrasada(conta) ? "Em atraso" : "Pendente"}</span>
+                <span className={`finance-pill bill-status ${conta.pago ? "bill-paid" : isContaAtrasada(conta) ? "bill-late" : "bill-pending"}`}>{conta.pago ? "Paga" : isContaAtrasada(conta) ? "Em atraso" : "Pendente"}</span>
               </div>
               <span className="finance-amount">{formatarMoeda(conta.valor)}</span>
             </div>
