@@ -8,22 +8,24 @@ Controle financeiro doméstico com pessoas, cartões, gastos, contas, saldos e g
 
 ## Baixar e executar
 
-[Release v1.1.2 e executáveis](https://github.com/DanielBDeDeus/dividimos-offline/releases/tag/v1.1.2) · [Código](https://github.com/DanielBDeDeus/dividimos-offline) · [Roteiro de apresentação](docs/APRESENTACAO.md) · [Evidências](docs/EVIDENCIAS.md)
+[Release v1.1.3 e executáveis](https://github.com/DanielBDeDeus/dividimos-offline/releases/tag/v1.1.3) · [Código](https://github.com/DanielBDeDeus/dividimos-offline) · [Roteiro de apresentação](docs/APRESENTACAO.md) · [Evidências](docs/EVIDENCIAS.md)
 
-- Windows x64: baixar `DividimOS-1.1.2-Portable.exe` e abrir. Não instala Node nem exige instalador. Políticas do computador podem bloquear executáveis não assinados.
-- Linux x64: baixar `DividimOS-1.1.2-x86_64.AppImage`, permitir execução nas propriedades e abrir. Requer sessão gráfica e suporte AppImage/FUSE. Alternativa: `chmod +x DividimOS-1.1.2-x86_64.AppImage && ./DividimOS-1.1.2-x86_64.AppImage --appimage-extract-and-run`.
+- Windows x64: baixar `DividimOS-1.1.3-Portable.exe` e abrir. Não instala Node nem exige instalador. Políticas do computador podem bloquear executáveis não assinados.
+- Linux x64: baixar `DividimOS-1.1.3-x86_64.AppImage`, permitir execução nas propriedades e abrir. Requer sessão gráfica e suporte AppImage/FUSE. Alternativa: `chmod +x DividimOS-1.1.3-x86_64.AppImage && ./DividimOS-1.1.3-x86_64.AppImage --appimage-extract-and-run`.
 - Conferir o arquivo contra `SHA256SUMS.txt` da mesma release. Internet somente para baixar; nenhum serviço externo é necessário durante o uso.
 - Dados ficam no diretório de usuário do Electron (`app.getPath('userData')`), arquivo `finances.db`, separado do executável. Exportar/importar JSON em **Backup e ajustes**.
 
 O artefato escolhido é EXE/AppImage, permitido pelo enunciado mediante justificativa: entrega diretamente o produto desktop offline, com runtime embutido, sem exigir Docker ou privilégios administrativos do usuário. Não há sincronização entre computadores nem migração automática do antigo Supabase.
 
-## O que mudou na v1.1.2
+## O que mudou na v1.1.3
+
+- Previsão de recebimento por pessoa: valor, data e contagem de dias. Renda prevista não entra no gráfico de movimentação nem é creditada automaticamente. Totais em centavos e correção de números negativos legados. Demo desta versão em diretório próprio `DividimOS-Demo-v1.1.3`.
 
 - Dia habitual de recebimento opcional e editável por pessoa (1–31), sem impor dia 21. Exceção de data vale para o mês indicado. Meses mais curtos usam o último dia. A previsão não credita salário automaticamente. Perfis anteriores sem dia configurado mantêm seus dados.
 
 - Temas completos e independentes por perfil (incluindo navegação, painéis e gráficos), com restauração após reabrir. A Casa inteira usa paleta própria.
 - Cotação pode ser ocultada ou exibida em Backup e ajustes.
-- Demonstração isolada: execute o portátil com `--demo` ou `DIVIDIMOS_DEMO=1`. O diretório `DividimOS-Demo` é separado dos dados pessoais e recebe três pessoas fictícias apenas na primeira execução.
+- Demonstração isolada: execute o portátil com `--demo` ou `DIVIDIMOS_DEMO=1`. O diretório `DividimOS-Demo-v1.1.3` é separado dos dados pessoais e recebe três pessoas fictícias apenas na primeira execução.
 
 - **Pessoas** cadastra saldo inicial e salário separadamente. Ajustes de saldo registram um lançamento no histórico.
 - **Gastos** começa pela forma de pagamento. Dinheiro, saldo ou Pix usa o saldo da pessoa sem exigir cartão. **Cartões e faturas** permite registrar pagamentos e consultar a dívida em aberto.

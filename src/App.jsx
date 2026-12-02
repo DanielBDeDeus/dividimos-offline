@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { paraNumero, gastoEntraNaFaturaDoCiclo, arredondarBRL, lerValorBRL, hojeISO } from "./utils/finance";
+import { paraNumero, gastoEntraNaFaturaDoCiclo, arredondarBRL, lerValorBRL, hojeISO, somarBRL } from "./utils/finance";
 import { BrowserRouter, Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import PessoasPage from "./PessoasPage";
-import { legacyAvailableBalance, paydayLabel } from "./utils/payday";
+import { legacyAvailableBalance, paydayInfo } from "./utils/payday";
 import LedgerPage from "./LedgerPage";
 import { saveLocalEntries, STORAGE_KEYS } from "./utils/cloudState";
 import OfflineToolbar from "./OfflineToolbar";
@@ -617,16 +617,11 @@ const gastosNoCiclo = useMemo(() => {
 }, [gastos, cartoes, mesSelecionado, anoSelecionado, perfilAtivo, ehHousehold]);
 
   const gastoDebitoFiltrado = useMemo(() => {
-    return gastosFiltrados
-      .filter((gasto) => gasto.tipo === "debito")
-      .reduce((acumulador, gasto) => acumulador + paraNumero(gasto.valor), 0);
+    return somarBRL(gastosFiltrados.filter(gasto => gasto.tipo === "debito").map(gasto => gasto.valor));
   }, [gastosFiltrados]);
 
 const faturaAtualFiltrada = useMemo(() => {
-  return gastosNoCiclo.reduce(
-    (acc, g) => acc + paraNumero(g.valor),
-    0
-  );
+  return somarBRL(gastosNoCiclo.map(g => g.valor));
 }, [gastosNoCiclo]);
 
 const contasFiltradas = useMemo(() => {
@@ -644,9 +639,7 @@ const contasFiltradas = useMemo(() => {
   return filtradas;
 }, [contas, mesSelecionado, anoSelecionado, ehHousehold, perfilAtivo]);
 
-const totalContasPendentes = contasFiltradas
-  .filter((conta) => !conta.pago)
-  .reduce((acc, conta) => acc + paraNumero(conta.valor), 0);
+const totalContasPendentes = somarBRL(contasFiltradas.filter(conta => !conta.pago).map(conta => conta.valor));
 
 const contasOrdenadas = [...contasFiltradas].sort((a, b) => {
   if (a.pago !== b.pago) return a.pago ? 1 : -1;
@@ -656,21 +649,20 @@ const totalContasPagas = contasFiltradas
   .filter((c) => c.pago)
   .reduce((acc, c) => acc + paraNumero(c.valor), 0);
 
-const totalEntradas = gastosFiltrados
-  .filter((g) => g.tipo === "entrada")
-  .reduce((acc, g) => acc + paraNumero(g.valor), 0);
+const totalEntradas = somarBRL(gastosFiltrados.filter(g => g.tipo === "entrada").map(g => g.valor));
 
 const perfilPessoas = ehHousehold ? pessoas : pessoas.filter(pessoa => pessoa.id === pessoaAtiva?.id);
-const salarioTotalFiltrado = perfilPessoas
-  .filter(salarioDisponivel)
-  .reduce((total, pessoa) => total + paraNumero(pessoa.salario), 0);
+const salarioTotalFiltrado = somarBRL(perfilPessoas.map(pessoa => pessoa.salario));
 
-const dataGrafico = [
-  { name: "Salário", value: salarioTotalFiltrado },
+ const dataGrafico = [
   { name: "Débito", value: paraNumero(gastoDebitoFiltrado) || 0 },
-  { name: "Crédito", value: paraNumero(faturaAtualFiltrada) || 0 },
+  { name: "Crédito", value: somarBRL(gastosFiltrados.filter(g => g.tipo === "credito").map(g => g.valor)) },
   { name: "Entradas", value: totalEntradas || 0 },
-  { name: "Contas pagas", value: totalContasPagas || 0 },
+  { name: "Contas pagas", value: somarBRL(transacoes.filter(t => {
+     if (t.tipo !== "conta_paga" || !t.data || (!ehHousehold && String(t.pessoaId) !== String(perfilAtivo))) return false;
+     const d = new Date(t.data);
+     return String(d.getMonth()+1).padStart(2,"0") === mesSelecionado && String(d.getFullYear()) === anoSelecionado;
+   }).map(t => t.valor)) },
 ];
 
   function alterarTemaAtivo(novoTema) {
@@ -709,11 +701,6 @@ function lidarComResetTotal() {
   limparTudo();
 }
 
-function salarioDisponivel(pessoa) {
-  return !pessoa.pagamentoIrregular || !pessoa.dataPagamentoOverride ||
-    pessoa.dataPagamentoOverride <= hojeISO();
-}
-
 function saldoDisponivelPessoa(pessoa) {
   return legacyAvailableBalance(pessoa);
 }
@@ -745,9 +732,8 @@ function removerPessoa(pessoa) {
 
   const cartoesVisiveis = cartoes.filter(cartao => !cartao.arquivado &&
     (ehHousehold || !cartao.pessoaId || cartao.pessoaId === pessoaAtiva?.id));
-  const saldoAtual = perfilPessoas.reduce((total, pessoa) => total + saldoDisponivelPessoa(pessoa), 0);
-  const faturasAbertas = cartoesVisiveis.filter(cartao => cartao.tipo === "credito")
-    .reduce((total, cartao) => total + paraNumero(cartao.limiteUsado), 0);
+  const saldoAtual = somarBRL(perfilPessoas.map(saldoDisponivelPessoa));
+  const faturasAbertas = somarBRL(cartoesVisiveis.filter(cartao => cartao.tipo === "credito").map(cartao => cartao.limiteUsado));
   const listaGastos = gastosFiltrados.filter(gasto =>
     (!filtroGastos || (filtroGastos === "ajuste_manual" ? gasto.origem === filtroGastos : gasto.tipo === filtroGastos)) &&
     [gasto.nome, gasto.pessoaNome, gasto.cartaoNome, gasto.cartaoFaturaNome].join(" ").toLowerCase().includes(buscaGastos.trim().toLowerCase())
@@ -870,12 +856,21 @@ function removerPessoa(pessoa) {
         <section className="finance-panel">
           <h2>Saldo e compromissos</h2>
           <ul className="finance-list">
-            <li className="finance-item"><span>Saldo após faturas e contas do mês</span><strong>{formatarMoeda(saldoAtual - faturasAbertas - totalContasPendentes)}</strong></li>
-            <li className="finance-item"><span>Salário considerado</span><strong>{formatarMoeda(salarioTotalFiltrado)}</strong></li>
-            {perfilPessoas.map(pessoa => <li key={pessoa.id} className="finance-item">
-              <div><strong>{pessoa.nome}</strong><p>{paydayLabel(pessoa)}</p></div>
-              <Link to="/pessoas" className="finance-button">Gerenciar saldo</Link>
-            </li>)}
+            <li className="finance-item"><span>Saldo após faturas e contas do mês</span><strong>{formatarMoeda(somarBRL([saldoAtual,-faturasAbertas,-totalContasPendentes]))}</strong></li>
+            <li className="finance-item"><span>Renda mensal cadastrada</span><strong>{formatarMoeda(salarioTotalFiltrado)}</strong></li>
+           </ul>
+           <h3 className="payday-heading">Próximos recebimentos</h3>
+           <p className="muted">Previsão, não saldo disponível. Registre a entrada somente ao receber.</p>
+           <ul className="finance-list payday-list">
+             {perfilPessoas.map(pessoa => {
+               const info = paydayInfo(pessoa);
+               return <li key={pessoa.id} className="payday-card">
+                 <div className="finance-item"><strong>{pessoa.nome}</strong><strong className="finance-amount">{formatarMoeda(info.amount)}</strong></div>
+                 {info.amount > 0 && info.date ? <div className="payday-detail"><span>{info.days === 0 ? "Hoje" : info.days === 1 ? "Falta 1 dia" : `Faltam ${info.days} dias`}</span><span>{formatarDataISOParaBR(info.date)}</span></div> : <p className="muted">{info.amount <= 0 ? "Sem salário informado" : "Sem próxima data definida"}</p>}
+                 {info.amount > 0 && info.elapsed && <p className="muted">Previsão anterior: {formatarDataISOParaBR(info.elapsed)}. Confirme o recebimento no saldo.</p>}
+                 <Link to="/pessoas" className="finance-button">Gerenciar recebimento</Link>
+               </li>;
+             })}
           </ul>
           <div className="finance-row overview-links">
             <Link className="finance-button" to="/cartoes">Ver cartões</Link>
@@ -883,7 +878,7 @@ function removerPessoa(pessoa) {
           </div>
         </section>
         <section className="finance-panel">
-          <h2>Movimentação do período</h2>
+          <h2>Movimentação do período</h2><p className="muted">Somente lançamentos registrados; previsão de salário não entra no gráfico.</p>
           {dataGrafico.some(item => item.value > 0) ? <>
             <div aria-hidden="true" className="chart-frame">
               <ResponsiveContainer width="100%" height={224}>

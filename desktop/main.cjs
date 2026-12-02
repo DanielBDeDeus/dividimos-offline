@@ -8,7 +8,7 @@ const { createFxStore } = require('./fx.cjs');
 const { demoState } = require('./demo.cjs');
 const demoMode = process.argv.includes('--demo') || process.env.DIVIDIMOS_DEMO === '1';
 if (demoMode) {
-  const demoDir = path.join(app.getPath('appData'), 'DividimOS-Demo');
+  const demoDir = path.join(app.getPath('appData'), 'DividimOS-Demo-v1.1.3');
   fs.mkdirSync(demoDir, { recursive: true });
   app.setPath('userData', demoDir);
 }

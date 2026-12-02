@@ -12,7 +12,7 @@ export function formatarBRL(valor) {
 
 // Converte qualquer valor para número seguro (suporte completo pt-BR)
 export function paraNumero(valor) {
-  if (typeof valor === "number") return valor;
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : 0;
 
   if (!valor) return 0;
 
@@ -30,11 +30,12 @@ if (normalizado.includes(",")) {
   normalizado = normalizado.replace(",", ".");
 
   // Remove qualquer caractere inválido (mantém só números e ponto)
-  normalizado = normalizado.replace(/[^0-9.]/g, "");
+  normalizado = normalizado.replace(/^R\$/, "");
+  if (!/^-?\d+(?:\.\d+)?$/.test(normalizado)) return 0;
 
   const numero = Number(normalizado);
 
-  return Number.isNaN(numero) ? 0 : numero;
+  return Number.isFinite(numero) ? numero : 0;
 }
 
 // Retorna a data de hoje no formato YYYY-MM-DD
@@ -65,11 +66,7 @@ export function classificarGastoCredito(dataGasto, diaFechamento) {
 
 // Calcula saldo disponível
 export function calcularSaldoDisponivel(salario, gastoDebito, faturaAtual) {
-  return (
-    paraNumero(salario) -
-    paraNumero(gastoDebito) -
-    paraNumero(faturaAtual)
-  );
+  return somarBRL([salario, -paraNumero(gastoDebito), -paraNumero(faturaAtual)]);
 }
 // Apenas gastos de crédito pertencem à fatura. Ajustes de saldo nunca são crédito.
 export function gastoEntraNaFaturaDoCiclo(gasto, cartoes, mesSelecionado, anoSelecionado) {
@@ -102,5 +99,11 @@ export function lerValorBRL(texto, casas = 2) {
 }
 
 export function arredondarBRL(valor) {
-  return Math.round((valor + Number.EPSILON) * 100) / 100;
+  const n = paraNumero(valor);
+  return Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100;
+}
+
+// Sum integer cents to avoid binary floating point drift in financial totals.
+export function somarBRL(valores) {
+  return valores.reduce((centavos,v) => centavos + Math.round(arredondarBRL(v)*100),0)/100;
 }
