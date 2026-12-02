@@ -135,6 +135,10 @@ if (!process.versions.electron) {
           await wait(`document.body.innerText.includes('Não foi possível atualizar a cotação')`);
           assert.equal(await evaluate(`document.body.innerText.includes('5,4321')`), true);
           assert.equal(fxCalls, 2);
+          await button('Ocultar cotação');
+          assert.equal(await evaluate('document.getElementById("fx-details").hidden'), true);
+          await button('Mostrar cotação');
+          assert.equal(await evaluate('document.getElementById("fx-details").hidden'), false);
           await reload();
           assert.equal(await evaluate(`localStorage.getItem(${JSON.stringify(key)})`), expected);
           assert.equal((await evaluate('window.dividimos.exportBackup()')).saved, true);

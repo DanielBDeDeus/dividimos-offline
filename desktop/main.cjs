@@ -5,6 +5,13 @@ const { app, BrowserWindow, ipcMain, dialog, session } = require('electron');
 const { createApi } = require('../server/api.cjs');
 const { validateState } = require('../server/storage.cjs');
 const { createFxStore } = require('./fx.cjs');
+const { demoState } = require('./demo.cjs');
+const demoMode = process.argv.includes('--demo') || process.env.DIVIDIMOS_DEMO === '1';
+if (demoMode) {
+  const demoDir = path.join(app.getPath('appData'), 'DividimOS-Demo');
+  fs.mkdirSync(demoDir, { recursive: true });
+  app.setPath('userData', demoDir);
+}
 let win, api;
 const hasLock = app.requestSingleInstanceLock();
 if (!hasLock) app.quit();
@@ -72,14 +79,16 @@ async function boot() {
   };
   const databasePath = path.join(dataDir, 'finances.db');
   api = createApi({ databasePath, staticDir: path.join(__dirname, '..', 'dist'), log });
+  if (demoMode && Object.keys(api.store.read()).length === 0) api.store.write(demoState());
   const origin = await api.start();
   log.info(`v${app.getVersion()} iniciado; health=${origin}/health`);
   app.on('before-quit', () => log.info('Encerramento solicitado'));
   process.on('uncaughtExceptionMonitor', () => log.error('Excecao nao tratada; reinicie o aplicativo'));
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   handlers(createFxStore(dataDir));
-  win = new BrowserWindow({ width: 1250, height: 840, minWidth: 960, minHeight: 600, title: 'DividimOS', show: false,
+  win = new BrowserWindow({ width: 1250, height: 840, minWidth: 960, minHeight: 600, title: demoMode ? 'DividimOS - DEMO' : 'DividimOS', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true } });
+  win.on('page-title-updated', event => { if (demoMode) { event.preventDefault(); win.setTitle('DividimOS - DEMO'); } });
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(origin + '/')) event.preventDefault(); });

@@ -8,6 +8,7 @@ const formatRate = new Intl.NumberFormat('pt-BR', {
 export default function ExchangeRate() {
   const desktop = window.dividimos;
   const [quote, setQuote] = useState(null);
+  const [visible, setVisible] = useState(true);
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState('');
   const [message, setMessage] = useState('');
@@ -47,6 +48,8 @@ export default function ExchangeRate() {
 
   return <section className="finance-panel" aria-labelledby="fx-title">
     <h2 id="fx-title">Cotação do dólar</h2>
+    <button type="button" className="finance-button" aria-expanded={visible} aria-controls="fx-details" onClick={() => setVisible(v => !v)}>{visible ? 'Ocultar cotação' : 'Mostrar cotação'}</button>
+    <div id="fx-details" hidden={!visible}>
     {quote ? <>
       <p className="fx-rate">US$ 1 = {formatRate.format(quote.rate)}</p>
       <p>{quote.source === 'manual' ? 'Cotação manual' : 'Última cotação salva · PTAX venda (Banco Central)'} · {quote.date.split('-').reverse().join('/')}{quote.stale && ' · Desatualizada'}</p>
@@ -66,5 +69,6 @@ export default function ExchangeRate() {
       </details>
     </> : <p>Consulta e armazenamento disponíveis no aplicativo desktop.</p>}
     {message && <p role="status">{message}</p>}
+    </div>
   </section>;
 }

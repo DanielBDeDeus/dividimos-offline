@@ -133,3 +133,53 @@ body {
 .person-list { display: grid; gap: 12px; }
 
 .profile-balances { margin-top: 14px; }
+
+/* Whole workspace, not only the dashboard accent. Each profile resolves independently. */
+.workspace {
+  background: var(--page); color: var(--ink); color-scheme: light;
+  --control: #fff; --control-line: #8da4b4; --nav-text: #e1ecf2;
+  --nav-hover: #223c4b; --nav-active: #264e52; --nav-mark: #91e4cc;
+  --accent-ink: #114b44; --accent-border: #8bbdb0; --hover: #edf4f6;
+  --focus: #1267b2;
+}
+.workspace[data-theme="vista_glass"] {
+  --page:#e2edf7; --panel:#f5faff; --ink:#17354d; --muted:#405d74; --line:#bad1e3;
+  --accent:#275d80; --accent-light:#d7e9fb; --accent-ink:#174a70; --accent-border:#8db5d0;
+  --nav:#183e62; --nav-hover:#29547a; --nav-active:#376c98; --nav-mark:#bde5ff;
+  --control:#f8fcff; --control-line:#809fb8; --hover:#e2effb; --focus:#275d80;
+}
+.workspace[data-theme="msn_bubblegum"] {
+  --page:#f8e7f4; --panel:#fff8fd; --ink:#452a4c; --muted:#6b4b70; --line:#e4c4dd;
+  --accent:#874478; --accent-light:#f4d8ee; --accent-ink:#6c285f; --accent-border:#d49fc8;
+  --nav:#542b65; --nav-hover:#70417e; --nav-active:#874478; --nav-mark:#f7bce8;
+  --control:#fffafd; --control-line:#b78aad; --hover:#f7e7f3; --focus:#874478;
+}
+.workspace[data-theme="midnight_terminal"] {
+  color-scheme:dark;
+  --page:#101a23; --panel:#182833; --ink:#e7f4f1; --muted:#a9c3c5; --line:#34505a;
+  --accent:#08675c; --accent-light:#233f3c; --accent-ink:#c0f1df; --accent-border:#4c8376;
+  --nav:#0a141b; --nav-hover:#20343e; --nav-active:#25554c; --nav-mark:#91e4cc;
+  --control:#14242f; --control-line:#6c9297; --hover:#28434b; --focus:#9ae8d4; --danger:#ffb3b9;
+}
+.workspace[data-theme="household_warm"] {
+  --page:#f6eee3; --panel:#fffaf2; --ink:#473022; --muted:#715442; --line:#e3d0b9;
+  --accent:#8a4e27; --accent-light:#f4dfc6; --accent-ink:#6b3919; --accent-border:#cfa67e;
+  --nav:#533622; --nav-hover:#734e34; --nav-active:#8a4e27; --nav-mark:#ffdaa8;
+  --control:#fffaf4; --control-line:#b59475; --hover:#f4e5d4; --focus:#8a4e27;
+}
+.workspace .finance-page { border-top-color:var(--accent); }
+.workspace .workspace-nav nav a, .workspace .workspace-storage { color:var(--nav-text); }
+.workspace .workspace-nav nav a:hover { background:var(--nav-hover); color:#fff; }
+.workspace .workspace-nav nav a[aria-current="page"] { background:var(--nav-active); color:#fff; box-shadow:inset 3px 0 var(--nav-mark); }
+.workspace .brand-icon { background:var(--nav-mark); color:var(--nav); }
+.workspace .finance-kpi:first-child, .workspace .finance-status { background:var(--accent-light); border-color:var(--accent-border); }
+.workspace .finance-status, .workspace .finance-pill { color:var(--accent-ink); }
+.workspace .finance-pill, .workspace .finance-callout { background:var(--accent-light); }
+.workspace .finance-callout { border-left-color:var(--accent-border); }
+.workspace .finance-page input:not([type="checkbox"]), .workspace .finance-page select, .workspace .finance-button { background:var(--control); color:var(--ink); border-color:var(--control-line); }
+.workspace .finance-button:hover { background:var(--hover); }
+.workspace .finance-button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.workspace .finance-button.primary:hover { filter:brightness(.88); }
+.workspace .finance-button.danger { color:var(--danger); border-color:var(--danger); }
+.workspace :is(a,button,input,select,summary,[tabindex="-1"]):focus-visible { outline-color:var(--focus); }
+.workspace .workspace-nav a:focus-visible { outline-color:var(--nav-mark); }

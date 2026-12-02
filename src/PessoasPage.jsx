@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatarBRL, lerValorBRL, hojeISO, paraNumero } from './utils/finance';
 
-export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAdjust, onRemove, onTheme, temas }) {
+export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAdjust, onRemove, onTheme, onActivate, activeProfile, temas }) {
   const [nome, setNome] = useState('');
   const [saldo, setSaldo] = useState('');
   const [salario, setSalario] = useState('');
@@ -100,6 +100,8 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
               <button className="finance-button danger" type="button" onClick={() => setErroLista(onRemove(pessoa))}>Excluir<span className="sr-only"> {pessoa.nome}</span></button>
             </div>}
             <details><summary>Tema do perfil</summary>
+              <p className="muted">A seleção aplica o tema a esta pessoa e ativa seu perfil.</p>
+              <button type="button" className="finance-button" onClick={() => onActivate(pessoa.id)} disabled={String(pessoa.id) === activeProfile}>{String(pessoa.id) === activeProfile ? 'Perfil ativo' : 'Usar perfil'}</button>
               <label>Tema de {pessoa.nome}
                 <select value={Object.hasOwn(temas, pessoa.tema) ? pessoa.tema : 'cassette_neon'} onChange={event => onTheme(pessoa.id, event.target.value)}>
                   {Object.entries(temas).map(([id, tema]) => <option key={id} value={id}>{tema.label}</option>)}
