@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { paraNumero, gastoEntraNaFaturaDoCiclo, arredondarBRL, lerValorBRL, hojeISO } from "./utils/finance";
 import { BrowserRouter, Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import PessoasPage from "./PessoasPage";
+import { legacyAvailableBalance, paydayLabel } from "./utils/payday";
 import LedgerPage from "./LedgerPage";
 import { saveLocalEntries, STORAGE_KEYS } from "./utils/cloudState";
 import OfflineToolbar from "./OfflineToolbar";
@@ -714,8 +715,7 @@ function salarioDisponivel(pessoa) {
 }
 
 function saldoDisponivelPessoa(pessoa) {
-  return paraNumero(pessoa.saldo) -
-    (pessoa.saldoInicialIndependente || salarioDisponivel(pessoa) ? 0 : paraNumero(pessoa.salario));
+  return legacyAvailableBalance(pessoa);
 }
 
 function selecionarMes(valor) {
@@ -873,7 +873,7 @@ function removerPessoa(pessoa) {
             <li className="finance-item"><span>Saldo após faturas e contas do mês</span><strong>{formatarMoeda(saldoAtual - faturasAbertas - totalContasPendentes)}</strong></li>
             <li className="finance-item"><span>Salário considerado</span><strong>{formatarMoeda(salarioTotalFiltrado)}</strong></li>
             {perfilPessoas.map(pessoa => <li key={pessoa.id} className="finance-item">
-              <div><strong>{pessoa.nome}</strong><p>{salarioDisponivel(pessoa) ? "Saldo da pessoa" : `Salário previsto para ${formatarDataISOParaBR(pessoa.dataPagamentoOverride)}`}</p></div>
+              <div><strong>{pessoa.nome}</strong><p>{paydayLabel(pessoa)}</p></div>
               <Link to="/pessoas" className="finance-button">Gerenciar saldo</Link>
             </li>)}
           </ul>
@@ -921,6 +921,7 @@ function removerPessoa(pessoa) {
 
     {pathname === "/pessoas" && <PessoasPage pessoas={pessoas} contas={contas}
       onCreate={pessoa => { setPessoas(prev => [...prev, pessoa]); setMensagem(`${pessoa.nome} cadastrada.`); }}
+      onSchedule={(id, schedule) => { setPessoas(prev => prev.map(p => String(p.id) === String(id) ? {...p, ...schedule} : p)); setMensagem("Previsão de recebimento atualizada."); }}
       onExpense={pessoa => {
         if (!nomeGasto && !valorGasto && !gastoEmEdicaoId && !registrarFatura) setPessoaSelecionada(String(pessoa.id));
         navigate("/gastos");

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { formatarBRL, lerValorBRL, hojeISO, paraNumero } from './utils/finance';
+import { formatarBRL, lerValorBRL, hojeISO } from './utils/finance';
+import { validPayday, legacyAvailableBalance, paydayLabel } from './utils/payday';
 
-export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAdjust, onRemove, onTheme, onActivate, activeProfile, temas }) {
+export default function PessoasPage({ pessoas, contas, onCreate, onSchedule, onExpense, onAdjust, onRemove, onTheme, onActivate, activeProfile, temas }) {
   const [nome, setNome] = useState('');
   const [saldo, setSaldo] = useState('');
   const [salario, setSalario] = useState('');
+  const [dia, setDia] = useState('');
   const [irregular, setIrregular] = useState(false);
   const [recebimento, setRecebimento] = useState('');
   const [erro, setErro] = useState('');
@@ -18,7 +20,7 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
     event.preventDefault();
     const saldoInicial = saldo.trim() ? lerValorBRL(saldo) : 0;
     const renda = salario.trim() ? lerValorBRL(salario) : 0;
-    if (!nome.trim() || saldoInicial === null || renda === null || (irregular && !recebimento)) {
+    if (!nome.trim() || saldoInicial === null || renda === null || (dia !== '' && !validPayday(dia)) || (irregular && (!recebimento || recebimento.slice(0,7) !== hojeISO().slice(0,7)))) {
       setErro('Confira o nome, os valores em reais e a data de recebimento.');
       return;
     }
@@ -29,10 +31,11 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
       salario: renda,
       saldoInicialIndependente: true,
       tema: 'cassette_neon',
+      diaPagamento: dia === '' ? null : Number(dia),
       pagamentoIrregular: irregular,
       dataPagamentoOverride: irregular ? recebimento : null,
     });
-    setNome(''); setSaldo(''); setSalario(''); setIrregular(false); setRecebimento(''); setErro('');
+    setNome(''); setSaldo(''); setSalario(''); setDia(''); setIrregular(false); setRecebimento(''); setErro('');
   }
 
   function abrirAjuste(id) {
@@ -58,7 +61,8 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
         <label>Saldo inicial (R$)<input inputMode="decimal" placeholder="0,00" value={saldo} onChange={event => setSaldo(event.target.value)} /></label>
         <label>Salário mensal (R$)<input inputMode="decimal" placeholder="Opcional" value={salario} onChange={event => setSalario(event.target.value)} /></label>
         <p className="finance-callout">Informe o dinheiro que a pessoa já tem. O salário é uma referência. Quando receber, registre a entrada em Ajustar saldo.</p>
-        <label className="checkbox"><input type="checkbox" checked={irregular} onChange={event => setIrregular(event.target.checked)} /> Recebimento irregular este mês</label>
+        <label>Dia habitual de recebimento (opcional)<input type="number" min="1" max="31" step="1" placeholder="Ex. 21" value={dia} onChange={event => setDia(event.target.value)} /></label>
+        <label className="checkbox"><input type="checkbox" checked={irregular} onChange={event => setIrregular(event.target.checked)} /> Alterar previsão somente neste mês</label>
         {irregular && <label>Data prevista de recebimento<input type="date" value={recebimento} onChange={event => setRecebimento(event.target.value)} required /></label>}
         {erro && <p className="finance-error" role="alert">{erro}</p>}
         <div><button type="submit" className="finance-button primary">Adicionar pessoa</button></div>
@@ -72,12 +76,10 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
         {pessoas.map(pessoa => {
           const pendentes = contas.filter(conta => conta.quemPagouId === pessoa.id && !conta.pago);
           const proxima = [...pendentes].sort((a, b) => dataOrdem(a.dataVencimento).localeCompare(dataOrdem(b.dataVencimento)))[0];
-          const previsto = pessoa.pagamentoIrregular && pessoa.dataPagamentoOverride > hojeISO();
-          const saldoAtual = paraNumero(pessoa.saldo) -
-            (previsto && !pessoa.saldoInicialIndependente ? paraNumero(pessoa.salario) : 0);
+          const saldoAtual = legacyAvailableBalance(pessoa);
           return <li key={pessoa.id} className="person-list">
             <div className="finance-item">
-              <div><strong>{pessoa.nome}</strong><p>Salário mensal {formatarBRL(pessoa.salario)}{previsto && ` · previsto para ${pessoa.dataPagamentoOverride.split('-').reverse().join('/')}`}</p>
+              <div><strong>{pessoa.nome}</strong><p>Salário mensal {formatarBRL(pessoa.salario)}</p><p>{paydayLabel(pessoa)}</p>
                 <p>{pendentes.length} {pendentes.length === 1 ? 'conta pendente' : 'contas pendentes'}{proxima && ` · Próxima: ${proxima.nome}, ${proxima.dataVencimento}`}</p>
               </div>
               <div><span className="finance-amount">{formatarBRL(saldoAtual)}</span><br /><small>Saldo atual</small></div>
@@ -99,6 +101,7 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
               <button type="button" className="finance-button" onClick={() => onExpense(pessoa)}>Registrar gasto</button>
               <button className="finance-button danger" type="button" onClick={() => setErroLista(onRemove(pessoa))}>Excluir<span className="sr-only"> {pessoa.nome}</span></button>
             </div>}
+            <ScheduleEditor key={pessoa.id} person={pessoa} onSave={schedule => onSchedule(pessoa.id, schedule)} />
             <details><summary>Tema do perfil</summary>
               <p className="muted">A seleção aplica o tema a esta pessoa e ativa seu perfil.</p>
               <button type="button" className="finance-button" onClick={() => onActivate(pessoa.id)} disabled={String(pessoa.id) === activeProfile}>{String(pessoa.id) === activeProfile ? 'Perfil ativo' : 'Usar perfil'}</button>
@@ -117,4 +120,26 @@ export default function PessoasPage({ pessoas, contas, onCreate, onExpense, onAd
 
 function dataOrdem(data) {
   return String(data || '').split('/').reverse().join('-');
+}
+
+function ScheduleEditor({person,onSave}) {
+  const [day,setDay]=useState(person.diaPagamento ?? '');
+  const [override,setOverride]=useState(person.dataPagamentoOverride?.slice(0,7)===hojeISO().slice(0,7) ? person.dataPagamentoOverride : '');
+  const [error,setError]=useState('');
+  return <details><summary>Previsão de recebimento</summary>
+    <form className="finance-form" onSubmit={event=>{
+      event.preventDefault();
+      if ((day!=='' && !validPayday(day)) || (override && override.slice(0,7)!==hojeISO().slice(0,7))) {
+        setError('Informe dia de 1 a 31 e, se necessário, uma data deste mês.');return;
+      }
+      onSave({diaPagamento:day===''?null:Number(day),pagamentoIrregular:!!override,dataPagamentoOverride:override||null});
+      setError('');
+    }}>
+      <label>Dia habitual de {person.nome}<input type="number" min="1" max="31" step="1" value={day} onChange={e=>setDay(e.target.value)} placeholder="Sem dia fixo"/></label>
+      <label>Exceção deste mês (opcional)<input type="date" value={override} onChange={e=>setOverride(e.target.value)}/></label>
+      <p className="muted">A previsão não deposita salário automaticamente. Registre o recebimento em Ajustar saldo.</p>
+      {error && <p className="finance-error" role="alert">{error}</p>}
+      <button type="submit" className="finance-button">Salvar previsão</button>
+    </form>
+  </details>;
 }
